@@ -1,0 +1,242 @@
+/*
+ * Mermaid Focus — plugin styles
+ *
+ * SVG fills/strokes are applied via JS in src/svg-theme.ts (CSS can't reliably
+ * override Mermaid's inline <style> in Live Preview). This stylesheet only
+ * handles layout, container behavior, and the viewer modal.
+ */
+
+/* ─── Container: keep diagrams centered, never overflow horizontally ───── */
+
+.mermaid,
+.mermaid-preview {
+  margin: 1.25em 0;
+  background: transparent;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+/* Don't force-scale the SVG. Chromium clips foreignObject HTML labels when an
+ * ancestor SVG is CSS-scaled, even if the viewBox is unchanged. We keep the
+ * intrinsic SVG dimensions and let the parent scroll horizontally for wide
+ * diagrams. The floating viewer is the answer for very wide diagrams.
+ *
+ * Theme invert/filter rules often target broad selectors like
+ * `.theme-dark .markdown-preview-view svg`. We reset `filter` only under
+ * Obsidian view roots and only on hosts we own:
+ * — `mermaid-focus-rendered` (renderer.ts)
+ * — `mermaid-focus-host` / `data-mermaid-focus-fs` (toolbar.ts — the element that
+ *   actually wraps the diagram when main.ts post-processing targets an outer
+ *   `.mermaid` wrapper too)
+ * `:is(...)` keeps specificity high without `!important` (plugin review). */
+.markdown-preview-view
+  :is(.mermaid, .mermaid-preview):is(
+    .mermaid-focus-rendered,
+    .mermaid-focus-host[data-mermaid-focus-fs]
+  )
+  svg,
+.markdown-reading-view
+  :is(.mermaid, .mermaid-preview):is(
+    .mermaid-focus-rendered,
+    .mermaid-focus-host[data-mermaid-focus-fs]
+  )
+  svg,
+.markdown-source-view
+  :is(.mermaid, .mermaid-preview):is(
+    .mermaid-focus-rendered,
+    .mermaid-focus-host[data-mermaid-focus-fs]
+  )
+  svg {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  height: auto;
+  filter: none;
+}
+
+/* Sequence / other native-SVG labels: typography should follow the diagram root
+ * (Mermaid sets font on #<svg-id> in its embedded stylesheet). Some themes pin
+ * a larger Markdown font onto `svg`; that can blow past boxes Mermaid sized for
+ * its defaults. `:where(...)` avoids adding specificity so fill/stroke edits in
+ * JS stay predictable. */
+.markdown-preview-view
+  :is(.mermaid, .mermaid-preview):is(
+    .mermaid-focus-rendered,
+    .mermaid-focus-host[data-mermaid-focus-fs]
+  )
+  svg
+  :where(text, tspan),
+.markdown-reading-view
+  :is(.mermaid, .mermaid-preview):is(
+    .mermaid-focus-rendered,
+    .mermaid-focus-host[data-mermaid-focus-fs]
+  )
+  svg
+  :where(text, tspan),
+.markdown-source-view
+  :is(.mermaid, .mermaid-preview):is(
+    .mermaid-focus-rendered,
+    .mermaid-focus-host[data-mermaid-focus-fs]
+  )
+  svg
+  :where(text, tspan) {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-variant: inherit;
+  letter-spacing: inherit;
+}
+
+.mermaid-focus-measure-host {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ─── Viewer controls ─────────────────────────────────────────────── */
+
+.mermaid-focus-hide-zoom :is(.mermaid, .mermaid-preview) .pele-zoom {
+  display: none !important;
+}
+.mermaid-focus-host { position: relative; }
+.mermaid-focus-host button.mermaid-focus-fs-btn {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  padding: 5px;
+  height: 26px;
+  width: 26px;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.mermaid-focus-host:is(:hover, :focus-within, .mermaid-focus-fs-btn-always) button.mermaid-focus-fs-btn {
+  opacity: 0.65;
+  pointer-events: auto;
+}
+.mermaid-focus-host button.mermaid-focus-fs-btn:is(:hover, :focus-visible) {
+  opacity: 1;
+  color: var(--text-normal);
+}
+/* Live Preview shares the native toolbar, including its hover state. */
+.cm-embed-block:has(.embed-actions .mermaid-focus-fs-btn) .mermaid {
+  --pele-zoom-right: 72px;
+}
+.cm-embed-block .embed-actions button.mermaid-focus-fs-btn {
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  height: auto;
+  padding: 4px 6px;
+}
+.cm-embed-block .embed-actions button.mermaid-focus-fs-btn:hover {
+  background: var(--background-modifier-hover);
+}
+.mermaid-focus-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mermaid-focus-host:has(.pele-zoom) .mermaid-focus-fs-btn {
+  right: 40px;
+}
+.mermaid-focus-hide-zoom .mermaid-focus-host .mermaid-focus-fs-btn {
+  right: 4px;
+}
+button.mermaid-focus-fs-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.modal.mermaid-focus-fs-modal {
+  width: 94vw;
+  height: 90vh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border-radius: var(--modal-radius, 12px);
+  box-shadow: var(--shadow-l);
+}
+.mermaid-focus-fs-modal .modal-header { display: none; }
+.mermaid-focus-fs-modal .modal-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.mermaid-focus-reader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 11px 76px 11px 20px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-medium);
+}
+.mermaid-focus-reader-header span {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.mermaid-focus-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.mermaid-focus-stage:active { cursor: grabbing; }
+.mermaid-focus-layer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.mermaid-focus-fs-modal .modal-close-button,
+.mermaid-focus-fs-modal button.mermaid-focus-reset {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 1;
+}
+.mermaid-focus-fs-modal button.mermaid-focus-reset { right: 38px; top: 6px; }
+.mermaid-focus-fs-modal button.mermaid-focus-reset[hidden] { display: none; }
+
+/* ─── Settings tab: collapsible advanced section ─────────────────────── */
+
+.mermaid-focus-settings-details {
+  margin: 1.25em 0 0.75em;
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 0.5em;
+}
+
+.mermaid-focus-settings-summary {
+  cursor: pointer;
+  font-weight: var(--font-semibold);
+  font-size: var(--font-ui-medium);
+  color: var(--text-normal);
+  padding: 0.35em 0;
+  list-style: none;
+}
+
+.mermaid-focus-settings-summary::-webkit-details-marker {
+  display: none;
+}
+
+.mermaid-focus-settings-details-body {
+  margin-top: 0.35em;
+}
+
+.mermaid-focus-settings-details-intro {
+  margin: 0 0 0.75em;
+}
