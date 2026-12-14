@@ -8,8 +8,8 @@
 
 /* ─── Container: keep diagrams centered, never overflow horizontally ───── */
 
-.mermaid,
-.mermaid-preview {
+.mermaid-focus-host,
+.mermaid-focus-rendered {
   margin: 1.25em 0;
   background: transparent;
   overflow-x: auto;

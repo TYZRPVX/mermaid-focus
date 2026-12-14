@@ -101,7 +101,7 @@ const buildConfig = (theme: MermaidTheme): Record<string, unknown> => {
       htmlLabels: true,
       curve: 'basis',
     },
-    securityLevel: 'loose',
+    securityLevel: 'strict',
   };
 };
 
@@ -133,13 +133,13 @@ export const patchMermaid = (
   const themedForMermaid = (): MermaidTheme =>
     resolveDiagramTheme(getTheme(), getSettings());
 
-  const original = mermaid.initialize.bind(mermaid);
-  const originalRender = mermaid.render.bind(mermaid);
+  const original = mermaid.initialize;
+  const originalRender = mermaid.render;
 
   const applyThemedConfig = (): void => {
     const finalConfig = buildConfig(themedForMermaid());
     mermaid.__mermaidFocusLastConfig = finalConfig;
-    initializeMermaidSafely(mermaid, original, finalConfig);
+    initializeMermaidSafely(mermaid, original.bind(mermaid), finalConfig);
   };
 
   if (mermaid.__mermaidFocusPatched) {
@@ -150,29 +150,35 @@ export const patchMermaid = (
 
   mermaid.__mermaidFocusPatched = true;
 
-  const merged = (_incoming: Record<string, unknown>): void => {
+  let active = true;
+  const merged = (incoming: Record<string, unknown>): void => {
+    if (!active) return original.call(mermaid, incoming);
     applyThemedConfig();
   };
 
   mermaid.initialize = merged;
-  mermaid.render = ((id, source, container) =>
-    originalRender(
+  const render: MermaidLike['render'] = (id, source, container) =>
+    originalRender.call(
+      mermaid,
       id,
-      normalizeMermaidSource(
+      active ? normalizeMermaidSource(
         source,
         normalizeOptionsFromSettings(getSettings()),
-      ),
+      ) : source,
       container,
-    ));
+    );
+  mermaid.render = render;
 
   // Force an immediate re-init so any future renders pick up our theme.
   applyThemedConfig();
 
   return () => {
+    active = false;
     if (mermaid.initialize === merged) {
       mermaid.initialize = original;
     }
-    mermaid.render = originalRender;
+    if (mermaid.render === render) mermaid.render = originalRender;
+    delete mermaid.__mermaidFocusLastConfig;
     mermaid.__mermaidFocusPatched = false;
   };
 };

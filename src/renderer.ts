@@ -49,7 +49,7 @@ export const renderMermaidBlock = async (
   }
 
   const host = el.createDiv({ cls: 'mermaid mermaid-focus-rendered' });
-  const renderHost = activeDocument.body.createDiv({
+  const renderHost = el.ownerDocument.body.createDiv({
     cls: 'mermaid-focus-measure-host',
   });
 

@@ -21,6 +21,7 @@ const isMermaidSvg = (el: Element): el is SVGSVGElement => {
  * `data-mermaid-focus-themed`.
  */
 export const observeSvgs = (
+  doc: Document,
   getTheme: () => MermaidTheme,
   getSettings: () => MermaidFocusSettings,
   onThemedSvg?: (svg: SVGSVGElement) => void,
@@ -58,7 +59,7 @@ export const observeSvgs = (
     }
   });
 
-  observer.observe(activeDocument.body, {
+  observer.observe(doc.body, {
     childList: true,
     subtree: true,
   });

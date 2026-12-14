@@ -1,50 +1,99 @@
 # Mermaid Focus
 
-Read wide Mermaid diagrams in a floating viewer without changing the note or its source. The viewer fits the diagram to the available space and keeps the current reading position when you resize the window after zooming or panning.
+**Big diagrams. Comfortable reading.**
 
-## Usage
+Open a Mermaid diagram in a floating viewer, zoom into a decision, and follow its branches without leaving your Obsidian note.
 
-Hover over a rendered diagram and select the expand icon. In Live Preview it sits next to the native edit button. In Reading view it appears in the upper-right corner. Try it with this diagram in a note.
+![Obsidian desktop 1.15.1 or later](https://img.shields.io/badge/Obsidian-desktop%201.15.1%2B-6956b9?style=flat-square)
+[![Latest release](https://img.shields.io/github/v/release/TYZRPVX/mermaid-focus?style=flat-square)](https://github.com/TYZRPVX/mermaid-focus/releases/latest)
+[![MIT license](https://img.shields.io/badge/license-MIT-596170?style=flat-square)](LICENSE)
 
+![Before, the full delivery pipeline fits on one line. After, the viewer shows the three test branches and where a failed build goes.](docs/images/before-after.png)
+
+[**Download latest release**](https://github.com/TYZRPVX/mermaid-focus/releases/latest) · [Installation](#installation) · [Keyboard shortcuts](#keyboard-shortcuts)
+
+## Why Mermaid Focus?
+
+Can you see where a failed test sends the build in the diagram above? Fitting a whole pipeline into a note makes the labels tiny. Open the viewer, point at **All green?**, and zoom in to trace the **No** branch back to **Build**.
+
+## Features
+
+- **Read the whole diagram or just one branch.** Start with a fitted view of a wide flowchart or a tall sequence diagram. Press `1` to see it at its original scale.
+- **Zoom around the pointer.** Keep a decision in sight as you scroll, then drag to follow the next connection.
+- **Keep your place.** After you zoom or pan, resizing the window keeps the same part of the diagram in the center.
+- **Stay in your note.** Open the viewer in Live Preview or Reading view. Press Esc to return. The Markdown source stays untouched.
+- **Match your workspace.** Adjust chart colors and contrast for your theme.
+
+## Getting started
+
+Hover over a rendered Mermaid block. In **Live Preview**, click the diagonal arrows just to the left of the edit button. In **Reading view**, look in the upper-right corner of the diagram.
+
+![The expand button next to the code edit button in Live Preview](docs/images/open-viewer.png)
+
+<details>
+<summary>Try the delivery pipeline in your own note</summary>
+
+Copy this entire block into a note, then move the cursor outside the block.
+
+````markdown
 ```mermaid
 flowchart LR
-  Draft --> Review --> Decision{Approved?}
-  Decision -->|Yes| Publish
-  Decision -->|No| Draft
+  A[Plan] --> B[Develop] --> C[Code review] --> D{Approved?}
+  D -->|No| B
+  D -->|Yes| E[Build]
+  E --> F[Unit tests] & G[Integration tests] & H[UI tests]
+  F & G & H --> I{All green?}
+  I -->|Yes| J[Staging] --> K[QA review] --> L[Production] --> M[Monitor]
+  I -->|No| N[Fix build] --> E
 ```
+````
+
+</details>
+
+## Installation
+
+1. Download **main.js**, **manifest.json**, and **styles.css** from the [latest release](https://github.com/TYZRPVX/mermaid-focus/releases/latest).
+2. In your vault, create `.obsidian/plugins/mermaid-focus/` and place all three files directly inside it.
+3. Disable **Slick Mermaid** if you use it. Reload Obsidian.
+4. Open **Settings → Community plugins**, allow community plugins if prompted, and enable **Mermaid Focus**.
+
+To update, replace those three files and reload Obsidian. Leave `data.json` in place to keep your settings.
+
+## Keyboard shortcuts
 
 | Input | Action |
 | --- | --- |
 | Scroll or pinch | Zoom around the pointer |
 | Drag | Pan |
-| + or − | Zoom around the center |
-| 0 or reset button | Fit the entire diagram |
-| 1 | Use the original scale |
-| Esc or close button | Return to the note |
+| <kbd>+</kbd> / <kbd>−</kbd> | Zoom around the center |
+| <kbd>0</kbd> or the reset button | Fit the whole diagram |
+| <kbd>1</kbd> | Restore original scale |
+| <kbd>Esc</kbd> or the close button | Return to the note |
 
-Under **Settings → Mermaid Focus**, enable **Show inline zoom controls** to restore the native zoom buttons where available. Use **Reading view button** to keep the expand icon visible in Reading view. You can also adjust contrast, chart colors, and syntax compatibility.
+## Customization
 
-## Installation
+In **Settings → Mermaid Focus**, use **Reading view button** to keep the expand icon visible. Enable **Show inline zoom controls** to restore Obsidian’s own zoom buttons where available. You can also tune chart colors, contrast, and syntax compatibility.
 
-Disable Slick Mermaid before enabling Mermaid Focus. Both customize the shared Mermaid renderer, so running them together can cause conflicts.
+| Light theme · default nodes | Dark theme · custom decision colors |
+| --- | --- |
+| ![Pipeline in light mode](docs/images/light-theme.png) | ![Pipeline in dark mode](docs/images/dark-theme.png) |
 
-- For beta testing, add `TYZRPVX/mermaid-focus` in BRAT after a release is available.
-- For manual installation, download `main.js`, `styles.css`, and `manifest.json` from [Releases](https://github.com/TYZRPVX/mermaid-focus/releases). Place them in `.obsidian/plugins/mermaid-focus/` inside the vault, reload Obsidian, and enable Mermaid Focus under Community plugins.
+## Compatibility
 
-Desktop testing covers Live Preview and Reading view on macOS with Obsidian 1.15.1. Mobile and older versions have not been verified. Native toolbar integration depends on Obsidian's rendered markup.
+Desktop only. Requires Obsidian 1.15.1 or later. Tested on macOS with Obsidian 1.15.1.
+
+Mermaid Focus and Slick Mermaid both customize the shared Mermaid renderer. Enable only one at a time. The Live Preview button uses Obsidian’s native toolbar, so its position may change in future versions.
 
 ## Development
 
-Use Node.js and npm. Restore the locked dependencies with `npm ci`.
+Use Node.js and npm. Run `npm ci` to restore the locked dependencies.
 
 - `npm run dev` watches TypeScript sources and rebuilds the bundle.
 - `npm run build` checks types and writes the production bundle to `main.js`.
-- `OBSIDIAN_VAULT="/path/to/test-vault" npm run deploy` builds and copies the runtime files and license to a vault with a standard `.obsidian` directory. It leaves settings and the enabled plugin list alone. Reload the plugin to pick up changes.
+- `OBSIDIAN_VAULT="/path/to/test-vault" npm run deploy` builds and copies the plugin and license into a test vault. Reload the plugin to pick up changes.
 
-The toolbar connects rendered diagrams to the viewer. The viewer owns the modal and delegates geometry and input handling to the pan and zoom module. Theme calculation, SVG styling, rendering, and source compatibility are separate modules.
+## Credits & license
 
-## Credits and license
-
-Mermaid Focus is an independent derivative of [Slick Mermaid 0.1.9](https://github.com/pasevin/obsidian-slick-mermaid/tree/0.1.9) by pasevin. It retains the upstream theme, rendering, and syntax compatibility work. Rex adapted the viewer, zoom behavior, native toolbar integration, and settings for reading larger diagrams.
+[**pasevin**](https://github.com/pasevin) created [Slick Mermaid 0.1.9](https://github.com/pasevin/obsidian-slick-mermaid/tree/0.1.9) and contributed the original rendering, theme, and syntax compatibility code inherited by this project. **Rex** developed Mermaid Focus from that work, adapting the viewer, cursor-centered zoom, resize behavior, toolbar integration, and settings.
 
 Released under the [MIT license](LICENSE).

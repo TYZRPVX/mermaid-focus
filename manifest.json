@@ -2,8 +2,9 @@
   "id": "mermaid-focus",
   "name": "Mermaid Focus",
   "version": "1.0.0",
-  "minAppVersion": "1.5.0",
+  "minAppVersion": "1.15.1",
   "description": "Read Mermaid diagrams in a floating viewer with pan, zoom, and theme-aware colors.",
   "author": "Rex",
-  "isDesktopOnly": false
+  "authorUrl": "https://github.com/TYZRPVX",
+  "isDesktopOnly": true
 }

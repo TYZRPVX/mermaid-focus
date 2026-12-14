@@ -15,7 +15,7 @@ import type { MermaidFocusSettings } from './settings';
 const MERMAID_HOST_SELECTORS = ['.mermaid', '.mermaid-preview'].join(',');
 
 export default class MermaidFocusPlugin extends Plugin {
-  private observer?: MutationObserver;
+  private observers = new Map<Document, MutationObserver>();
   private unpatchMermaid?: () => void;
   private cachedTheme: MermaidTheme = readTheme();
   private settings: MermaidFocusSettings = { ...DEFAULT_SETTINGS };
@@ -27,7 +27,6 @@ export default class MermaidFocusPlugin extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
-    this.syncZoomControls();
     this.refreshTheme();
     this.fingerprintAtLastFullRender = themeFingerprint(this.cachedTheme);
 
@@ -64,16 +63,27 @@ export default class MermaidFocusPlugin extends Plugin {
       this.themeContainersWithin(el);
     });
 
-    this.observer = observeSvgs(
-      () => this.cachedTheme,
-      () => this.settings,
-      (svg) => {
-        const host = svg.closest<HTMLElement>(MERMAID_HOST_SELECTORS);
-        if (host) {
-          mountViewerButton(this.app, host, this.settings);
-        }
-      },
-    );
+    const watch = (doc: Document) => {
+      if (this.observers.has(doc)) return;
+      const observer = observeSvgs(
+        doc,
+        () => this.cachedTheme,
+        () => this.settings,
+        (svg) => {
+          const host = svg.closest<HTMLElement>(MERMAID_HOST_SELECTORS);
+          if (host) mountViewerButton(this.app, host, this.settings);
+        },
+      );
+      this.observers.set(doc, observer);
+      this.syncZoomControls();
+    };
+    watch(document);
+    this.app.workspace.iterateAllLeaves((leaf) => watch(leaf.view.containerEl.ownerDocument));
+    this.registerEvent(this.app.workspace.on('window-open', (_, win) => watch(win.document)));
+    this.registerEvent(this.app.workspace.on('window-close', (_, win) => {
+      this.observers.get(win.document)?.disconnect();
+      this.observers.delete(win.document);
+    }));
 
     this.registerEvent(
       this.app.workspace.on('css-change', () => {
@@ -81,34 +91,44 @@ export default class MermaidFocusPlugin extends Plugin {
       }),
     );
 
+    let unloaded = false;
+    this.register(() => { unloaded = true; });
     this.app.workspace.onLayoutReady(() => {
+      if (unloaded) return;
       this.refreshOpenMarkdownViews();
       this.themeContainersWithin(activeDocument.body);
-      window.setTimeout(() => {
+      const initial = window.setTimeout(() => {
         this.refreshOpenMarkdownViews();
         this.themeContainersWithin(activeDocument.body);
       }, 250);
-      window.setTimeout(() => this.themeContainersWithin(activeDocument.body), 1000);
+      const late = window.setTimeout(() => this.themeContainersWithin(activeDocument.body), 1000);
+      this.register(() => {
+        window.clearTimeout(initial);
+        window.clearTimeout(late);
+      });
     });
   }
 
   private syncZoomControls(): void {
-    activeDocument.body.classList.toggle('mermaid-focus-hide-zoom', !this.settings.showInlineZoomControls);
+    for (const doc of this.observers.keys()) {
+      doc.body.classList.toggle('mermaid-focus-hide-zoom', !this.settings.showInlineZoomControls);
+    }
   }
 
   onunload(): void {
-    activeDocument.body.classList.remove('mermaid-focus-hide-zoom');
     this.mermaidPatchVersion += 1;
     this.clearScheduledThemeRefresh();
     this.unpatchMermaid?.();
-    this.observer?.disconnect();
-    activeDocument
-      .querySelectorAll('.mermaid-focus-fs-btn')
-      .forEach((el) => el.remove());
-    activeDocument.querySelectorAll('.mermaid-focus-host').forEach((el) => {
-      el.removeClass('mermaid-focus-host', 'mermaid-focus-fs-btn-always');
-      el.removeAttribute('data-mermaid-focus-fs');
-    });
+    for (const [doc, observer] of this.observers) {
+      observer.disconnect();
+      doc.body.classList.remove('mermaid-focus-hide-zoom');
+      doc.querySelectorAll('.mermaid-focus-fs-btn').forEach((el) => el.remove());
+      doc.querySelectorAll('.mermaid-focus-host').forEach((el) => {
+        el.removeClass('mermaid-focus-host', 'mermaid-focus-fs-btn-always');
+        el.removeAttribute('data-mermaid-focus-fs');
+      });
+    }
+    this.observers.clear();
   }
 
   private refreshTheme(): void {
